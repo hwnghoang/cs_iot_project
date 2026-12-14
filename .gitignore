@@ -221,3 +221,22 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# IoT project
+firmware/include/config.h
+firmware/.pio/
+gateway/config.yaml
+*.db
+*.db-*
+
+# Firmware images contain the Wi-Fi password and the device token
+*.bin
+
+# Course material, report drafts and videos (videos are on Google Drive)
+docs/*.docx
+docs/*.pdf
+docs/*.mp4
+~$*
+
+# Accidental copy of ai/results inside ai/results_lan1
+ai/results_lan1/results/
