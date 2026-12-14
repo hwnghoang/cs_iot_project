@@ -1,0 +1,236 @@
+{
+  "ruleChain": {
+    "additionalInfo": {
+      "description": "Alarm and fan control for cabinet nodes"
+    },
+    "name": "Cabinet alarms",
+    "type": "CORE",
+    "firstRuleNodeId": null,
+    "root": false,
+    "debugMode": false,
+    "configuration": null
+  },
+  "metadata": {
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 280,
+          "layoutY": 260
+        },
+        "type": "org.thingsboard.rule.engine.filter.TbMsgTypeSwitchNode",
+        "name": "Message type switch",
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "version": 0
+        }
+      },
+      {
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 560,
+          "layoutY": 120
+        },
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
+        "name": "Save time series",
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "defaultTTL": 0,
+          "useServerTs": false,
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          }
+        }
+      },
+      {
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 560,
+          "layoutY": 260
+        },
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
+        "name": "Save client attributes",
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 3,
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "scope": "CLIENT_SCOPE",
+          "notifyDevice": false,
+          "sendAttributesUpdatedNotification": false,
+          "updateAttributesOnlyOnValueChange": true
+        }
+      },
+      {
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1400,
+          "layoutY": 400
+        },
+        "type": "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode",
+        "name": "RPC to device",
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "timeoutInSeconds": 10
+        }
+      },
+      {
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 820,
+          "layoutY": 120
+        },
+        "type": "org.thingsboard.rule.engine.filter.TbJsSwitchNode",
+        "name": "Danger or safe",
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "if (msg.temperature == null || msg.humidity == null) {\n  return ['other'];\n}\nvar nodeAi = (msg.ai_label == 'heating' || msg.ai_label == 'humid') && msg.ai_conf >= 0.8;\nif ((nodeAi && msg.anomaly == true) || msg.temperature >= msg.temp_high || msg.humidity >= msg.hum_high) {\n  return ['danger'];\n}\nif (msg.temperature < msg.temp_high - 1 && msg.humidity < msg.hum_high - 3 && msg.anomaly != true) {\n  return ['safe'];\n}\nreturn ['other'];",
+          "tbelScript": "if (msg.temperature == null || msg.humidity == null) {\n  return ['other'];\n}\nvar nodeAi = (msg.ai_label == 'heating' || msg.ai_label == 'humid') && msg.ai_conf >= 0.8;\nif ((nodeAi && msg.anomaly == true) || msg.temperature >= msg.temp_high || msg.humidity >= msg.hum_high) {\n  return ['danger'];\n}\nif (msg.temperature < msg.temp_high - 1 && msg.humidity < msg.hum_high - 3 && msg.anomaly != true) {\n  return ['safe'];\n}\nreturn ['other'];"
+        }
+      },
+      {
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1080,
+          "layoutY": 60
+        },
+        "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
+        "name": "Create alarm",
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "return {temperature: msg.temperature, humidity: msg.humidity, nodeAi: msg.ai_label, gatewayScore: msg.anomaly_score};",
+          "alarmDetailsBuildTbel": "return {temperature: msg.temperature, humidity: msg.humidity, nodeAi: msg.ai_label, gatewayScore: msg.anomaly_score};",
+          "alarmType": "Cabinet danger",
+          "severity": "CRITICAL",
+          "propagate": false,
+          "propagateToOwner": false,
+          "propagateToTenant": false,
+          "useMessageAlarmData": false,
+          "overwriteAlarmDetails": false,
+          "dynamicSeverity": false,
+          "relationTypes": []
+        }
+      },
+      {
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1080,
+          "layoutY": 220
+        },
+        "type": "org.thingsboard.rule.engine.action.TbClearAlarmNode",
+        "name": "Clear alarm",
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "return {temperature: msg.temperature, humidity: msg.humidity, nodeAi: msg.ai_label, gatewayScore: msg.anomaly_score};",
+          "alarmDetailsBuildTbel": "return {temperature: msg.temperature, humidity: msg.humidity, nodeAi: msg.ai_label, gatewayScore: msg.anomaly_score};",
+          "alarmType": "Cabinet danger"
+        }
+      },
+      {
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1400,
+          "layoutY": 60
+        },
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Fan on",
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: {method: 'setFan', params: true}, metadata: metadata, msgType: msgType};",
+          "tbelScript": "return {msg: {method: 'setFan', params: true}, metadata: metadata, msgType: msgType};"
+        }
+      },
+      {
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1400,
+          "layoutY": 220
+        },
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Back to auto",
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: {method: 'setMode', params: 'auto'}, metadata: metadata, msgType: msgType};",
+          "tbelScript": "return {msg: {method: 'setMode', params: 'auto'}, metadata: metadata, msgType: msgType};"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "fromIndex": 0,
+        "toIndex": 1,
+        "type": "Post telemetry"
+      },
+      {
+        "fromIndex": 0,
+        "toIndex": 2,
+        "type": "Post attributes"
+      },
+      {
+        "fromIndex": 0,
+        "toIndex": 3,
+        "type": "RPC Request to Device"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 4,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 4,
+        "toIndex": 5,
+        "type": "danger"
+      },
+      {
+        "fromIndex": 4,
+        "toIndex": 6,
+        "type": "safe"
+      },
+      {
+        "fromIndex": 5,
+        "toIndex": 7,
+        "type": "Created"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 8,
+        "type": "Cleared"
+      },
+      {
+        "fromIndex": 7,
+        "toIndex": 3,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 8,
+        "toIndex": 3,
+        "type": "Success"
+      }
+    ],
+    "ruleChainConnections": null
+  }
+}
