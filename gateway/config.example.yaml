@@ -1,0 +1,12 @@
+# Copy to config.yaml (git-ignored) and fill in the token.
+coreiot:
+  host: app.coreiot.io
+  port: 1883
+  token: GATEWAY_ACCESS_TOKEN   # CoreIOT device with "Is gateway" enabled
+local:
+  host: localhost
+  port: 1883
+device_type: cabinet-node       # device profile given to nodes on CoreIOT
+db: gateway.db
+ui: {host: 0.0.0.0, port: 8080}
+offline_after_s: 15

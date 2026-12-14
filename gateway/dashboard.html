@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cabinet gateway</title>
+<style>
+body{font:15px/1.5 system-ui;margin:0;background:#f5f6f7;color:#1c2226}main{max-width:980px;margin:auto;padding:20px}
+header{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:baseline}h1{font-size:22px}
+section{background:#fff;border:1px solid #dfe3e6;border-radius:8px;padding:16px;margin-bottom:16px}
+.v{display:flex;gap:28px;flex-wrap:wrap}.v b{display:block;font-size:24px}.v span{color:#5b666e}
+button{font:inherit;padding:8px 14px;margin-right:6px}.alarm{color:#b3261e;font-weight:600}
+svg{width:100%;height:150px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:5px 8px;border-top:1px solid #eceff1}
+.k{display:inline-block;width:12px;height:3px;margin:0 5px 4px 12px}
+</style><main><header><h1>Cabinet gateway</h1><span id="link"></span></header>
+<div id="nodes"></div>
+<section><h2>Events</h2><a href="/api/events.csv">Download CSV</a>
+<table><thead><tr><th>Time<th>Node<th>Event<th>Detail</thead><tbody id="ev"></tbody></table></section></main>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s??'-').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const get=async u=>(await fetch(u)).json();
+async function cmd(node,method,params){
+  const r=await(await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({node,method,params})})).json();
+  if(!r.ok)alert('Command failed: '+(r.error||'rejected by node'));
+  tick()}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-m]');
+  if(b)cmd(b.dataset.n,b.dataset.m,JSON.parse(b.dataset.p))});
+function line(rows,i,color){
+  const v=rows.map(r=>r[i]),lo=Math.min(...v)-.5,hi=Math.max(...v)+.5,t0=rows[0][0],dt=(rows.at(-1)[0]-t0)||1;
+  const pts=rows.map(r=>((r[0]-t0)/dt*900).toFixed(1)+','+(140-(r[i]-lo)/(hi-lo)*130).toFixed(1)).join(' ');
+  return `<polyline fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts}"/>`}
+const range=(rows,i,u)=>{const v=rows.map(r=>r[i]);return Math.min(...v).toFixed(1)+' to '+Math.max(...v).toFixed(1)+u};
+async function tick(){try{
+  const s=await get('/api/state');
+  $('link').textContent='CoreIOT: '+(s.cloud?'connected':'disconnected')+' | waiting to send: '+s.unsent;
+  let h='';
+  for(const [n,d] of Object.entries(s.nodes)){
+    const rows=await get('/api/history/'+encodeURIComponent(n)),al=s.active.filter(a=>a[0]===n).map(a=>a[1]);
+    const b=(t,m,p)=>`<button data-n="${esc(n)}" data-m="${m}" data-p="${esc(JSON.stringify(p))}">${t}</button>`;
+    h+=`<section><h2>${esc(n)} <small>${d.online?'online':'OFFLINE'}, firmware ${esc(d.fw_version)}</small></h2>
+    <div class="v"><div><span>Temperature</span><b>${d.sensor_ok?d.temperature.toFixed(1)+' &deg;C':'sensor error'}</b></div>
+    <div><span>Humidity</span><b>${d.sensor_ok?d.humidity.toFixed(1)+' %':'-'}</b></div>
+    <div><span>Node AI</span><b>${esc(d.ai_label)}</b>${Math.round((d.ai_conf||0)*100)}%</div>
+    <div><span>Gateway AI score (alarm above 1)</span><b>${esc(d.anomaly_score)}</b></div>
+    <div><span>Fan</span><b>${d.fan?'ON':'OFF'}</b>${esc(d.mode)}</div></div>
+    <p class="${al.length?'alarm':''}">${al.length?'Active: '+esc(al.join(', ')):'No active alarms'}</p>
+    ${b('Fan on','setFan',true)}${b('Fan off','setFan',false)}${b('Auto','setMode','auto')}
+    ${rows.length>1?`<p><i class="k" style="background:#c2410c"></i>Temperature ${range(rows,1,' &deg;C')}
+    <i class="k" style="background:#0369a1"></i>Humidity ${range(rows,2,' %')} (each line has its own scale)</p>
+    <svg viewBox="0 0 900 150" preserveAspectRatio="none">${line(rows,1,'#c2410c')}${line(rows,2,'#0369a1')}</svg>`:''}</section>`}
+  $('nodes').innerHTML=h||'<section>Waiting for the first node to connect.</section>';
+  $('ev').innerHTML=(await get('/api/events')).map(e=>
+    `<tr><td>${new Date(e[0]).toLocaleTimeString()}<td>${esc(e[1])}<td>${esc(e[2])}<td>${esc(e[3])}`).join('');
+}catch(x){$('link').textContent='Gateway not reachable'}}
+tick();setInterval(tick,2000);
+</script></html>
