@@ -1,0 +1,62 @@
+{
+  "windows_train": 567,
+  "windows_test": 259,
+  "sessions_train": [
+    "cooling_20261213_212559",
+    "cooling_20261213_215848",
+    "heating_20261213_212206",
+    "heating_20261213_215214",
+    "humid_20261213_212847",
+    "humid_20261214_213908",
+    "humid_20261214_214153",
+    "humid_20261214_214407",
+    "humid_20261214_214614",
+    "normal_20261213_211852",
+    "normal_20261213_213210"
+  ],
+  "sessions_test": [
+    "cooling_20261213_214148",
+    "heating_20261213_213534",
+    "humid_20261213_214508",
+    "humid_20261213_220524",
+    "normal_20261213_214845"
+  ],
+  "nn_accuracy_train": 1.0,
+  "nn_accuracy_test_float": 1.0,
+  "nn_accuracy_test_int8": 1.0,
+  "labels": [
+    "normal",
+    "heating",
+    "cooling",
+    "humid"
+  ],
+  "confusion_matrix_rows_true": [
+    [
+      51,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      52,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      52,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      104
+    ]
+  ],
+  "model_bytes": 296,
+  "kmeans_false_alarm_rate": 0.0,
+  "kmeans_detection_rate": 1.0
+}
