@@ -1,0 +1,9 @@
+numpy
+pandas
+matplotlib
+paho-mqtt>=2
+flask
+pyyaml
+# tests only
+pytest
+amqtt
